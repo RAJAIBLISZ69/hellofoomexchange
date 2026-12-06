@@ -13,7 +13,7 @@
 
 FoomEx is a Laravel-based cryptocurrency exchange project. It brings market information, interactive charts, wallet authentication, and swap-order requests into one web interface.
 
-> **Project status:** This repository is under active development. Swap requests and submitted deposit transaction hashes are recorded by the application; this does not mean that on-chain settlement or automatic payouts are implemented. Do not use the project to custody funds or process real trades without completing and independently reviewing the settlement, monitoring, and security work.
+> **Project status:** This repository is under active development. Swap requests and submitted deposit transaction hashes are recorded by the application; this does not mean that on-chain settlement or automatic payouts are implemented. The current configuration also uses fixed deposit addresses per asset, not unique addresses per order. Do not accept production deposits until each payment can be reliably attributed (for example, through unique deposit addresses or correctly handled network memo/tag data) and independently verified by a chain monitor. Do not use the project to custody funds or process real trades without completing and independently reviewing the settlement, monitoring, and security work.
 
 ## Features
 
