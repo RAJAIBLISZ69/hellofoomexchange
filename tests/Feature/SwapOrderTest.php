@@ -82,7 +82,7 @@ class SwapOrderTest extends TestCase
         ]);
 
         $this->actingAs($user)->postJson(route('swap-orders.transaction', $secondOrder->public_id), [
-            'transaction_hash' => $transactionHash,
+            'transaction_hash' => '0x'.strtoupper($transactionHash),
         ])->assertUnprocessable()->assertJsonValidationErrors('transaction_hash');
     }
 
