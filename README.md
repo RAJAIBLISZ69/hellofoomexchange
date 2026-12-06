@@ -145,6 +145,10 @@ Run the automated test suite with:
 php artisan test
 ~~~
 
+## Deposit monitoring design
+
+See [docs/DEPOSIT_MONITORING.md](docs/DEPOSIT_MONITORING.md) for the required attribution, verification, confirmation, idempotency, and settlement architecture before real deposits can be accepted.
+
 ## Security notes
 
 FoomEx handles wallet authentication and swap-order data, so security must be treated as a core requirement.
