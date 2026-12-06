@@ -13,6 +13,11 @@ class SwapOrderController extends Controller
 {
     public function store(Request $request, BinanceMarketService $markets): JsonResponse
     {
+        // Fixed deposit addresses are shared across orders, so incoming funds cannot
+        // be attributed safely. Keep order creation disabled until per-order
+        // attribution and independent on-chain verification are implemented.
+        abort(503, 'Swap deposits are temporarily disabled until deposit attribution and blockchain verification are available.');
+
         $depositAddresses = config('foomex.deposit_addresses');
         $receiveNetworks = config('foomex.receive_networks');
         $receiveWalletChains = config('foomex.receive_wallet_chains');
