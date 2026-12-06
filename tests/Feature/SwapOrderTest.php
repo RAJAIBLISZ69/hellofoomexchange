@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\SwapOrder;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\BinanceMarketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Mockery;
 use Tests\TestCase;
 
@@ -53,14 +55,35 @@ class SwapOrderTest extends TestCase
             'receive_address' => '0x3e50a414a9f8f8eece73ed7e1482b7d3698f2220',
         ]);
 
+        $transactionHash = str_repeat('a', 64);
         $this->actingAs($user)->postJson(route('swap-orders.transaction', $response->json('order.id')), [
-            'transaction_hash' => '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            'transaction_hash' => $transactionHash,
         ])->assertOk()->assertJsonPath('status', 'deposit_submitted');
 
         $this->assertDatabaseHas('swap_orders', [
-            'deposit_transaction_hash' => '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            'deposit_transaction_hash' => $transactionHash,
             'status' => 'deposit_submitted',
         ]);
+
+        $secondOrder = SwapOrder::create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'pay_asset' => 'BTC',
+            'receive_asset' => 'USDT',
+            'pay_amount' => '0.05',
+            'expected_receive_amount' => '4000.000000000000000000',
+            'quoted_rate' => '80000.000000000000000000',
+            'deposit_address' => 'bc1pm7jr2k5yeqyf7ycayfezvd8hvx5r8hvkl7wwv3dgav7rarg3wfpq94nnva',
+            'deposit_network' => 'Bitcoin',
+            'receive_address' => '0x3e50a414a9f8f8eece73ed7e1482b7d3698f2220',
+            'receive_network' => 'Ethereum (ERC-20)',
+            'status' => 'awaiting_deposit',
+            'quote_expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->actingAs($user)->postJson(route('swap-orders.transaction', $secondOrder->public_id), [
+            'transaction_hash' => $transactionHash,
+        ])->assertUnprocessable()->assertJsonValidationErrors('transaction_hash');
     }
 
     public function test_a_swap_order_rejects_the_same_token_pair(): void
@@ -79,5 +102,29 @@ class SwapOrderTest extends TestCase
             'receive_asset' => 'BTC',
             'pay_amount' => '0.05',
         ])->assertUnprocessable()->assertJsonValidationErrors('receive_asset');
+    }
+
+    public function test_a_bitcoin_deposit_rejects_a_non_hex_transaction_hash(): void
+    {
+        $user = User::factory()->create();
+        $order = SwapOrder::create([
+            'public_id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'pay_asset' => 'BTC',
+            'receive_asset' => 'USDT',
+            'pay_amount' => '0.05',
+            'expected_receive_amount' => '4000.000000000000000000',
+            'quoted_rate' => '80000.000000000000000000',
+            'deposit_address' => 'bc1pm7jr2k5yeqyf7ycayfezvd8hvx5r8hvkl7wwv3dgav7rarg3wfpq94nnva',
+            'deposit_network' => 'Bitcoin',
+            'receive_address' => '0x3e50a414a9f8f8eece73ed7e1482b7d3698f2220',
+            'receive_network' => 'Ethereum (ERC-20)',
+            'status' => 'awaiting_deposit',
+            'quote_expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->actingAs($user)->postJson(route('swap-orders.transaction', $order->public_id), [
+            'transaction_hash' => str_repeat('z', 64),
+        ])->assertUnprocessable()->assertJsonPath('message', 'The transaction hash format does not match the deposit network.');
     }
 }
