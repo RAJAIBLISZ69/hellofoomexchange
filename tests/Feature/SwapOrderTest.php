@@ -55,6 +55,41 @@ class SwapOrderTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('receive_asset');
     }
 
+    public function test_a_deposit_transaction_hash_cannot_be_reused_for_another_order(): void
+    {
+        $user = User::factory()->create();
+        $orders = collect();
+
+        foreach (range(1, 2) as $index) {
+            $orders->push(SwapOrder::create([
+                'public_id' => (string) Str::uuid(),
+                'user_id' => $user->id,
+                'pay_asset' => 'BTC',
+                'receive_asset' => 'USDT',
+                'pay_amount' => '0.05',
+                'expected_receive_amount' => '4000.000000000000000000',
+                'quoted_rate' => '80000.000000000000000000',
+                'deposit_address' => 'bc1pm7jr2k5yeqyf7ycayfezvd8hvx5r8hvkl7wwv3dgav7rarg3wfpq94nnva',
+                'deposit_network' => 'Bitcoin',
+                'receive_address' => '0x3e50a414a9f8f8eece73ed7e1482b7d3698f2220',
+                'receive_network' => 'Ethereum (ERC-20)',
+                'status' => 'awaiting_deposit',
+                'quote_expires_at' => now()->addMinutes(10),
+            ]));
+        }
+
+        $transactionHash = str_repeat('b', 64);
+
+        $this->actingAs($user)->postJson(route('swap-orders.transaction', $orders[0]->public_id), [
+            'transaction_hash' => $transactionHash,
+        ])->assertOk();
+
+        $this->actingAs($user)->postJson(route('swap-orders.transaction', $orders[1]->public_id), [
+            'transaction_hash' => strtoupper($transactionHash),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('transaction_hash');
+    }
+
     public function test_a_bitcoin_deposit_rejects_a_non_hex_transaction_hash(): void
     {
         $user = User::factory()->create();
