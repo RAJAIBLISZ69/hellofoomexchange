@@ -89,25 +89,30 @@ class SwapOrderController extends Controller
         abort_if($order->quote_expires_at->isPast(), 422, 'This quote has expired. Create a new order before sending funds.');
         abort_unless($order->status === 'awaiting_deposit', 422, 'This order cannot accept another deposit transaction.');
 
-        $data = $request->validate([
-            'transaction_hash' => [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('swap_orders', 'deposit_transaction_hash'),
-            ],
-        ]);
+        $transactionHash = trim((string) $request->input('transaction_hash', ''));
 
-        $transactionHash = trim($data['transaction_hash']);
+        if (preg_match('/^(0x)?[a-fA-F0-9]{64}$/i', $transactionHash)) {
+            $transactionHash = strtolower(preg_replace('/^0x/i', '', $transactionHash));
+        }
+
+        $data = validator(
+            ['transaction_hash' => $transactionHash],
+            [
+                'transaction_hash' => [
+                    'required',
+                    'string',
+                    'max:150',
+                    Rule::unique('swap_orders', 'deposit_transaction_hash'),
+                ],
+            ]
+        )->validate();
+
+        $transactionHash = $data['transaction_hash'];
         abort_unless(
             $this->validTransactionHash($order->deposit_network, $transactionHash),
             422,
             'The transaction hash format does not match the deposit network.'
         );
-
-        if (preg_match('/^(0x)?[a-fA-F0-9]{64}$/', $transactionHash)) {
-            $transactionHash = strtolower(ltrim($transactionHash, '0x'));
-        }
 
         $order->update([
             'deposit_transaction_hash' => $transactionHash,
