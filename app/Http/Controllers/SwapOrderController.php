@@ -91,8 +91,11 @@ class SwapOrderController extends Controller
 
         $transactionHash = trim((string) $request->input('transaction_hash', ''));
 
-        if (preg_match('/^(0x)?[a-fA-F0-9]{64}$/i', $transactionHash)) {
-            $transactionHash = strtolower(preg_replace('/^0x/i', '', $transactionHash));
+        if (in_array($order->deposit_network, ['Ethereum', 'Avalanche C-Chain'], true)
+            && preg_match('/^0x[a-fA-F0-9]{64}$/i', $transactionHash)) {
+            $transactionHash = strtolower(substr($transactionHash, 2));
+        } elseif (preg_match('/^[a-fA-F0-9]{64}$/', $transactionHash)) {
+            $transactionHash = strtolower($transactionHash);
         }
 
         $data = validator(
