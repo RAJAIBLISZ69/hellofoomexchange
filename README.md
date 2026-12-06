@@ -1,66 +1,168 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FoomEx Exchange
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <strong>A crypto exchange interface for market discovery and wallet-based swap requests.</strong>
 </p>
 
-## About Laravel
+<p align="center">
+  <a href="https://github.com/RAJAIBLISZ69/hellofoomexchange"><img src="https://img.shields.io/badge/status-in%20development-orange" alt="Project status: in development"></a>
+  <a href="https://laravel.com/docs/12.x"><img src="https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white" alt="Laravel 12"></a>
+  <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.2 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+FoomEx is a Laravel-based cryptocurrency exchange project. It brings market information, interactive charts, wallet authentication, and swap-order requests into one web interface.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+> **Project status:** This repository is under active development. Swap requests and submitted deposit transaction hashes are recorded by the application; this does not mean that on-chain settlement or automatic payouts are implemented. Do not use the project to custody funds or process real trades without completing and independently reviewing the settlement, monitoring, and security work.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+- **Market overview** — market snapshots and chart data powered by the Binance public market-data API.
+- **Asset coverage** — market-data service currently supports BTC, ETH, SOL, TRX, AVAX, and XRP.
+- **Wallet authentication** — challenge-and-signature login flow for supported EVM and Solana wallet integrations in the interface.
+- **Swap requests** — authenticated users can submit swap requests with validated assets and amounts.
+- **Deposit transaction tracking** — users can submit a transaction hash for an existing swap order.
+- **Rate limiting** — sensitive wallet-authentication and swap endpoints have request throttling.
+- **Laravel foundation** — Laravel 12, Blade views, Vite, and Tailwind CSS.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech stack
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| Area | Technology |
+| --- | --- |
+| Backend | PHP 8.2+, Laravel 12 |
+| Frontend tooling | Vite 6, Tailwind CSS 4, JavaScript |
+| Database | SQLite by default; other Laravel-supported databases can be configured |
+| Market data | Binance public market-data API |
+| Wallet cryptography | kornrunner/keccak, elliptic-php, sodium_compat, Base58 |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Getting started
 
-## Laravel Sponsors
+### Requirements
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- PHP 8.2 or newer
+- Composer
+- Node.js and npm
+- PHP extensions required by Laravel and the installed Composer packages
+- SQLite (default) or another database supported by Laravel
 
-### Premium Partners
+### Installation
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+1. Clone the repository and enter the project directory:
+
+   ~~~bash
+   git clone https://github.com/RAJAIBLISZ69/hellofoomexchange.git
+   cd hellofoomexchange
+   ~~~
+
+2. Install PHP and JavaScript dependencies:
+
+   ~~~bash
+   composer install
+   npm install
+   ~~~
+
+3. Create your local environment file and application key:
+
+   ~~~bash
+   cp .env.example .env
+   php artisan key:generate
+   ~~~
+
+4. Configure the database in .env. For the default SQLite setup:
+
+   ~~~bash
+   touch database/database.sqlite
+   php artisan migrate
+   ~~~
+
+5. Configure the wallet connection project ID if you use the corresponding wallet-connect flow:
+
+   ~~~dotenv
+   REOWN_PROJECT_ID=your_project_id
+   ~~~
+
+   Keep private credentials out of source control. Only public client-side project identifiers should be placed in frontend-exposed configuration.
+
+6. Build frontend assets:
+
+   ~~~bash
+   npm run build
+   ~~~
+
+7. Start the application:
+
+   ~~~bash
+   php artisan serve
+   ~~~
+
+   Open the local URL printed by Artisan.
+
+### Development mode
+
+To run the Laravel server, queue listener, log viewer, and Vite development server together:
+
+~~~bash
+composer run dev
+~~~
+
+## Configuration
+
+The main environment variables include:
+
+| Variable | Purpose |
+| --- | --- |
+| APP_NAME | Application name |
+| APP_URL | Base URL for the application |
+| DB_CONNECTION | Database driver (SQLite by default) |
+| BINANCE_MARKET_URL | Binance market-data API base URL |
+| REOWN_PROJECT_ID | Project ID used by the wallet connection interface |
+
+See [.env.example](.env.example) for the full list. Never commit your real .env file, private keys, seed phrases, API secrets, or user data.
+
+## Application routes
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | / | Main exchange interface |
+| GET | /markets | Markets directory |
+| GET | /market-data/bitcoin | Bitcoin market data |
+| GET | /market-data/chart/{asset} | Chart data for a supported asset |
+| GET | /market-data/featured | Featured market data |
+| GET | /market-data/mini | Compact market data |
+| POST | /auth/wallet/challenge | Request a wallet sign-in challenge |
+| POST | /auth/wallet/verify | Verify a wallet signature |
+| POST | /auth/wallet/logout | End the authenticated wallet session |
+| POST | /swap-orders | Create an authenticated swap request |
+| POST | /swap-orders/{publicId}/transaction | Submit a deposit transaction hash |
+
+Route definitions live in [routes/web.php](routes/web.php). Some endpoints require an authenticated session and are rate-limited.
+
+## Tests
+
+Run the automated test suite with:
+
+~~~bash
+php artisan test
+~~~
+
+## Security notes
+
+FoomEx handles wallet authentication and swap-order data, so security must be treated as a core requirement.
+
+- Never ask users to submit seed phrases or private keys.
+- Keep APP_DEBUG=false in production.
+- Use HTTPS in deployed environments.
+- Validate and independently verify every on-chain deposit before considering an order eligible for settlement.
+- Implement confirmation/finality checks, replay protection, idempotent processing, reconciliation, and payout controls before enabling real transactions.
+- Review authentication, authorization, rate limits, dependencies, and deployment configuration before production use.
+- Report suspected vulnerabilities privately to the repository maintainers rather than publishing exploit details.
+
+**This project is software, not financial advice. Cryptocurrency transactions carry substantial risk.**
 
 ## Contributing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Contributions are welcome. Please open an issue to discuss substantial changes before submitting a pull request. Keep changes focused, add or update tests where practical, and document any new configuration.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is licensed under the [MIT License](LICENSE).
