@@ -73,18 +73,14 @@ class SwapOrderController extends Controller
     }
 
     /**
-     * Record a transaction submitted by the connected wallet.
+     * Record a transaction reference supplied by the user.
      *
-     * This is deliberately not a confirmation: the settlement worker must still
-     * fetch the transaction from the relevant blockchain and wait for its policy
-     * number of confirmations before releasing a payout.
+     * This does not verify that a transaction exists or that funds were received.
+     * A settlement worker must independently verify the transaction on-chain and
+     * wait for the required confirmations before any payout is considered.
      */
     public function submitDepositTransaction(Request $request, string $publicId): JsonResponse
     {
-        $data = $request->validate([
-            'transaction_hash' => ['required', 'string', 'min:32', 'max:150', 'regex:/^(0x)?[0-9A-HJ-NP-Za-km-z]+$/'],
-        ]);
-
         $order = SwapOrder::query()
             ->where('public_id', $publicId)
             ->where('user_id', $request->user()->id)
@@ -93,8 +89,28 @@ class SwapOrderController extends Controller
         abort_if($order->quote_expires_at->isPast(), 422, 'This quote has expired. Create a new order before sending funds.');
         abort_unless($order->status === 'awaiting_deposit', 422, 'This order cannot accept another deposit transaction.');
 
+        $data = $request->validate([
+            'transaction_hash' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('swap_orders', 'deposit_transaction_hash'),
+            ],
+        ]);
+
+        $transactionHash = trim($data['transaction_hash']);
+        abort_unless(
+            $this->validTransactionHash($order->deposit_network, $transactionHash),
+            422,
+            'The transaction hash format does not match the deposit network.'
+        );
+
+        if (preg_match('/^(0x)?[a-fA-F0-9]{64}$/', $transactionHash)) {
+            $transactionHash = strtolower(ltrim($transactionHash, '0x'));
+        }
+
         $order->update([
-            'deposit_transaction_hash' => $data['transaction_hash'],
+            'deposit_transaction_hash' => $transactionHash,
             'status' => 'deposit_submitted',
         ]);
 
@@ -102,6 +118,16 @@ class SwapOrderController extends Controller
             'status' => $order->status,
             'message' => 'Transaction submitted. Waiting for blockchain confirmation.',
         ]);
+    }
+
+    private function validTransactionHash(string $network, string $hash): bool
+    {
+        return match ($network) {
+            'Bitcoin', 'TRON', 'XRP Ledger' => (bool) preg_match('/^[a-fA-F0-9]{64}$/', $hash),
+            'Ethereum', 'Avalanche C-Chain' => (bool) preg_match('/^(0x)?[a-fA-F0-9]{64}$/', $hash),
+            'Solana' => (bool) preg_match('/^[1-9A-HJ-NP-Za-km-z]{64,90}$/', $hash),
+            default => false,
+        };
     }
 
     private function priceFor(string $asset, $prices): ?float
