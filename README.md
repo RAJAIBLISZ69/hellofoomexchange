@@ -20,8 +20,8 @@ FoomEx is a Laravel-based cryptocurrency exchange project. It brings market info
 - **Market overview** — market snapshots and chart data powered by the Binance public market-data API.
 - **Asset coverage** — market-data service currently supports BTC, ETH, SOL, TRX, AVAX, and XRP.
 - **Wallet authentication** — challenge-and-signature login flow for supported EVM and Solana wallet integrations in the interface.
-- **Swap requests** — authenticated users can submit swap requests with validated assets and amounts.
-- **Deposit transaction tracking** — users can submit a transaction hash for an existing swap order.
+- **Swap request foundation** — the authenticated order endpoint is intentionally disabled until deposits can be attributed to individual orders and independently verified on-chain.
+- **Deposit transaction tracking foundation** — transaction-hash validation and duplicate protection are implemented for existing orders, but this is not proof of payment.
 - **Rate limiting** — sensitive wallet-authentication and swap endpoints have request throttling.
 - **Laravel foundation** — Laravel 12, Blade views, Vite, and Tailwind CSS.
 
@@ -132,7 +132,7 @@ See [.env.example](.env.example) for the full list. Never commit your real .env 
 | POST | /auth/wallet/challenge | Request a wallet sign-in challenge |
 | POST | /auth/wallet/verify | Verify a wallet signature |
 | POST | /auth/wallet/logout | End the authenticated wallet session |
-| POST | /swap-orders | Create an authenticated swap request |
+| POST | /swap-orders | Temporarily disabled; returns HTTP 503 until safe deposit attribution and verification are implemented |
 | POST | /swap-orders/{publicId}/transaction | Submit a deposit transaction hash |
 
 Route definitions live in [routes/web.php](routes/web.php). Some endpoints require an authenticated session and are rate-limited.
@@ -152,7 +152,8 @@ FoomEx handles wallet authentication and swap-order data, so security must be tr
 - Never ask users to submit seed phrases or private keys.
 - Keep APP_DEBUG=false in production.
 - Use HTTPS in deployed environments.
-- Validate and independently verify every on-chain deposit before considering an order eligible for settlement.
+- Swap-order creation is intentionally disabled while all orders share fixed deposit addresses. Do not enable it until deposits can be attributed unambiguously to individual orders (unique addresses or correctly handled memo/tag data), a trusted chain monitor verifies network, destination, amount and confirmations, and processing is idempotent.
+- A user-submitted transaction hash is untrusted input, not proof that funds arrived. The current endpoint only records a reference for an existing order; it does not query a blockchain.
 - Implement confirmation/finality checks, replay protection, idempotent processing, reconciliation, and payout controls before enabling real transactions.
 - Review authentication, authorization, rate limits, dependencies, and deployment configuration before production use.
 - Report suspected vulnerabilities privately to the repository maintainers rather than publishing exploit details.
